@@ -1,0 +1,250 @@
+// ===============================
+// TOKEN DA API TMDB
+// ===============================
+
+const apiKey = "eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiIyNGI2MDRhOGRkMmRkOWY5OGIwNDdkYzRmNWRlYTMwNyIsIm5iZiI6MTc3NzU1OTUzMS41NjQ5OTk4LCJzdWIiOiI2OWYzNjdlYjZkNDY1NTZkOGViNzIxN2YiLCJzY29wZXMiOlsiYXBpX3JlYWQiXSwidmVyc2lvbiI6MX0.7npxWyEU6UXnx4APUvFFLrAUtpMmatya1bbelWCNzKY";;
+
+// ===============================
+// URLS
+// ===============================
+
+const urlFilmes =
+  "https://api.themoviedb.org/3/movie/now_playing?language=pt-BR&page=1";
+
+const urlGeneros =
+  "https://api.themoviedb.org/3/genre/movie/list?language=pt-BR";
+
+// ===============================
+// ELEMENTOS HTML
+// ===============================
+
+const mensagem = document.getElementById("mensagem");
+
+const listaFilmes = document.getElementById("listaFilmes");
+
+// ===============================
+// VARIÁVEIS
+// ===============================
+
+let filmes = [];
+
+let generos = [];
+
+// ===============================
+// CAMPO DE PESQUISA
+// ===============================
+
+const campoPesquisa = document.createElement("input");
+
+campoPesquisa.type = "text";
+
+campoPesquisa.placeholder = "Pesquisar filmes...";
+
+campoPesquisa.style.width = "100%";
+
+campoPesquisa.style.padding = "12px";
+
+campoPesquisa.style.marginBottom = "20px";
+
+campoPesquisa.style.fontSize = "16px";
+
+document
+  .querySelector(".container")
+  .insertBefore(campoPesquisa, listaFilmes);
+
+// ===============================
+// BUSCAR GÊNEROS
+// ===============================
+
+async function buscarGeneros() {
+
+  const resposta = await fetch(urlGeneros, {
+    method: "GET",
+
+    headers: {
+      accept: "application/json",
+
+      Authorization: `Bearer ${apiKey}`
+    }
+  });
+
+  const dados = await resposta.json();
+
+  generos = dados.genres;
+
+  console.log("GÊNEROS:");
+
+  console.log(generos);
+}
+
+// ===============================
+// BUSCAR FILMES
+// ===============================
+
+async function buscarFilmes() {
+
+  const resposta = await fetch(urlFilmes, {
+    method: "GET",
+
+    headers: {
+      accept: "application/json",
+
+      Authorization: `Bearer ${apiKey}`
+    }
+  });
+
+  const dados = await resposta.json();
+
+  filmes = dados.results;
+
+  console.log("FILMES:");
+
+  console.log(filmes);
+}
+
+// ===============================
+// BUSCAR NOMES DOS GÊNEROS
+// ===============================
+
+function buscarNomesDosGeneros(filme) {
+
+  const nomes = filme.genre_ids.map(function(idGenero) {
+
+    const generoEncontrado = generos.find(function(genero) {
+
+      return genero.id === idGenero;
+    });
+
+    if (generoEncontrado) {
+
+      return generoEncontrado.name;
+    }
+
+    return "Não encontrado";
+  });
+
+  return nomes.join(", ");
+}
+
+// ===============================
+// MOSTRAR FILMES
+// ===============================
+
+function mostrarFilmes(lista) {
+
+  listaFilmes.innerHTML = "";
+
+  lista.forEach(function(filme) {
+
+    const divFilme = document.createElement("div");
+
+    divFilme.classList.add("filme");
+
+    let imagem = "";
+
+    // ===============================
+    // IMAGEM
+    // ===============================
+
+    if (filme.poster_path) {
+
+      imagem = `
+        <img
+          src="https://image.tmdb.org/t/p/w185${filme.poster_path}"
+          alt="${filme.title}"
+        >
+      `;
+
+    } else {
+
+      imagem = `
+        <div class="sem-poster">
+          Imagem não disponível
+        </div>
+      `;
+    }
+
+    // ===============================
+    // GÊNEROS
+    // ===============================
+
+    const textoGeneros = buscarNomesDosGeneros(filme);
+
+    // ===============================
+    // CARD DO FILME
+    // ===============================
+
+    divFilme.innerHTML = `
+      ${imagem}
+
+      <h2>${filme.title}</h2>
+
+      <p>
+        <strong>Lançamento:</strong>
+        ${filme.release_date}
+      </p>
+
+      <p class="generos">
+        ${textoGeneros}
+      </p>
+
+      <p>
+        ${filme.overview}
+      </p>
+    `;
+
+    listaFilmes.appendChild(divFilme);
+  });
+}
+
+// ===============================
+// FILTRO
+// ===============================
+
+campoPesquisa.addEventListener("input", function() {
+
+  const texto = campoPesquisa.value.toLowerCase();
+
+  const filmesFiltrados = filmes.filter(function(filme) {
+
+    return (
+
+      filme.title.toLowerCase().includes(texto)
+
+      ||
+
+      filme.overview.toLowerCase().includes(texto)
+    );
+  });
+
+  mostrarFilmes(filmesFiltrados);
+});
+
+// ===============================
+// INICIAR SISTEMA
+// ===============================
+
+async function iniciarSistema() {
+
+  try {
+
+    mensagem.textContent = "Carregando filmes...";
+
+    await buscarGeneros();
+
+    await buscarFilmes();
+
+    mostrarFilmes(filmes);
+
+    mensagem.textContent = "Filmes carregados com sucesso!";
+
+  } catch (erro) {
+
+    console.error(erro);
+
+    mensagem.textContent =
+      "Erro ao carregar filmes.";
+  }
+}
+
+iniciarSistema();
